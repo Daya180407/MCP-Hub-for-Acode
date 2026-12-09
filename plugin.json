@@ -1,0 +1,22 @@
+{
+  "$schema": "https://acode.app/schema/plugin/v0.1.0.json",
+  "id": "com.mcp.hub.acode",
+  "name": "MCP Hub for Acode",
+  "main": "main.js",
+  "version": "1.0.3",
+  "readme": "readme.md",
+  "changelogs": "changelogs.md",
+  "repository": "https://github.com/Daya180407/MCP-Hub-for-Acode",
+  "icon": "icon.png",
+  "files": [],
+  "minVersionCode": 300,
+  "license": "MIT",
+  "keywords": ["mcp", "ai", "tools", "github", "deepwiki", "chat", "oauth", "mcp-client"],
+  "price": 0,
+  "permissions": [],
+  "author": {
+    "name": "Dayasagar Kumar",
+    "email": "",
+    "github": "Daya180407"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "mcp-hub-for-acode",
+  "version": "1.0.3",
+  "description": "MCP client plugin for Acode (Android).",
+  "main": "dist/main.js",
+  "repository": "https://github.com/Daya180407/MCP-Hub-for-Acode.git",
+  "author": "Dayasagar Kumar",
+  "license": "MIT",
+  "dependencies": {
+    "acode-plugin-types": "^1.12.9",
+    "html-tag-js": "^2.4.15"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.2",
+    "jsdom": "^31.0.1",
+    "jszip": "^3.10.1",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "dev": "node esbuild.config.mjs --serve",
+    "build": "tsc --noEmit && node esbuild.config.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node test/build.mjs && node --test dist-test/*.test.js"
+  },
+  "browserslist": "cover 100%,not android < 5"
+}
