@@ -1,5 +1,28 @@
 # Changelogs
 
+## 1.0.5
+
+New plugin icon. Automated tests: 33.
+
+- Changed: the icon is an original MCP Hub mark, a cyan hub with eight nodes on a dark rounded square. It is no longer the Acode logo.
+- No code or behaviour change.
+
+## 1.0.4
+
+Keyboard-free use. Automated tests: 33.
+
+- Added: every tool form field has tap controls. Boolean fields are large on/off switches, numbers have − and + buttons, choices use the Android picker.
+- Added: Type, Paste and Clear buttons on text fields. The keyboard stays closed until Type is tapped.
+- Added: Current file button for path, file, folder and glob fields.
+- Added: value chips from the schema default, examples and format.
+- Added: server form chips fill the name and URL of a directory server.
+- Added: prompt arguments use the tap form instead of one keyboard prompt per argument.
+- Added: quick ask chips, paste and clear buttons in chat.
+- Added: − and + buttons in Settings, plus preset chips for the API base URL and model.
+- Added: Settings import reads the clipboard first.
+- Changed: Save file uses a default name, and Save as asks for a name.
+- Changed: adding a server from the directory uses the directory name and URL, so no typing is needed.
+
 ## 1.0.3
 
 Review fixes and hardening. Automated tests: 32.

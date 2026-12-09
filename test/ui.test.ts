@@ -117,6 +117,58 @@ test("tool form builds args and validates required fields", () => {
   assert.deepEqual(form.validate(), []);
 });
 
+test("tool form can be filled with taps only", () => {
+  g.window.editorManager = { activeFile: { uri: "/storage/emulated/0/notes.md" } };
+  const tool = {
+    name: "tap",
+    inputSchema: {
+      type: "object",
+      properties: {
+        count: { type: "integer", minimum: 0 },
+        flag: { type: "boolean" },
+        mode: { type: "string", enum: ["a", "b"] },
+        file_path: { type: "string" },
+      },
+      required: ["mode"],
+    },
+  };
+  const form = renderToolForm(tool);
+  const buttons = Array.from(form.element.querySelectorAll("button")) as HTMLButtonElement[];
+  const plus = buttons.filter((b) => b.textContent === "+");
+  assert.equal(plus.length, 1);
+  plus[0].click();
+  plus[0].click();
+
+  const toggle = buttons.find((b) => String(b.textContent).includes(t("off")));
+  assert.ok(toggle);
+  toggle!.click();
+
+  const fileBtn = buttons.find((b) => String(b.textContent).includes(t("currentFile")));
+  assert.ok(fileBtn);
+  fileBtn!.click();
+
+  const select = form.element.querySelector("select") as HTMLSelectElement;
+  select.value = "b";
+
+  assert.deepEqual(form.getArgs(), {
+    count: 2,
+    flag: true,
+    mode: "b",
+    file_path: "/storage/emulated/0/notes.md",
+  });
+  assert.deepEqual(form.validate(), []);
+
+  const textBox = Array.from(form.element.querySelectorAll("input")).find(
+    (i) => i.type === "text",
+  ) as HTMLInputElement;
+  assert.equal(textBox.getAttribute("inputmode"), "none");
+  const typeBtn = buttons.find((b) => String(b.textContent).includes(t("type")));
+  assert.ok(typeBtn);
+  typeBtn!.click();
+  assert.equal(textBox.getAttribute("inputmode"), null);
+  delete g.window.editorManager;
+});
+
 test("result view shows text and truncates big output", () => {
   const small = renderResult({ content: [{ type: "text", text: "hello result" }] }, 50);
   assert.match(String(small.textContent), /hello result/);

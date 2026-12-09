@@ -6,7 +6,7 @@ Developer: Dayasagar Kumar
 Support and community: https://t.me/dayasagar_support
 Repository: https://github.com/Daya180407/MCP-Hub-for-Acode
 
-Version: 1.0.3
+Version: 1.0.5
 
 ## Features
 
@@ -25,6 +25,7 @@ Version: 1.0.3
 - Search by name and description.
 - Risk badge for each tool (low, medium, high).
 - Run form built from the tool input schema, with required field checks.
+- Run form works without the keyboard: on/off switch, −/+ steppers, pick list for choices, paste button, current file button and value chips.
 - Results: text, JSON, images, resources, errors.
 - Copy, save to a file, insert at the cursor, cancel a running call.
 - Result size is capped (default 1 MB) and display is capped (default 50 KB).
@@ -32,7 +33,7 @@ Version: 1.0.3
 ### Resources and prompts
 
 - List resources and read them.
-- List prompts, fill arguments and get the prompt messages.
+- List prompts, fill arguments in a tap form and get the prompt messages.
 
 ### AI chat
 
@@ -41,6 +42,7 @@ Version: 1.0.3
 - Tool use follows the same permission rules as manual runs.
 - Stop button, tool call status, new chat.
 - Model, base URL, API key and system prompt are in Settings.
+- Quick ask chips and a paste button, so a message can be sent with taps only.
 
 ### Security and control
 
@@ -52,6 +54,16 @@ Version: 1.0.3
 - Rate limit per server (default 30 calls per minute).
 - Audit log with time, tool, server, risk, permission, duration, status and redacted arguments.
 - Request cancellation and timeouts.
+
+### Keyboard-free use
+
+- No field needs typing. Text fields stay closed against the keyboard and have Type, Paste and Clear buttons.
+- Number fields have − and + buttons. On/off fields are large switches. Choice fields use the Android picker.
+- Tool fields that need a path have a Current file button that fills the open file path.
+- Server form chips fill the name and URL of GitHub MCP, DeepWiki or Context7.
+- Settings number fields have − and + buttons. API base URL and model have preset chips.
+- Save file uses a default name. Use Save as when you want a different name.
+- The keyboard opens only when you tap Type.
 
 ### Other
 
@@ -88,12 +100,12 @@ npm test          # builds and runs the test suite
 
 ## Test coverage
 
-The suite has 32 tests:
+The suite has 33 tests:
 
 - MCP transport against a local mock server: modern, legacy handshake, legacy-only version fallback, old SSE, header validation, `x-mcp-header` mirroring (with and without a tool list), SSE tool results, cancellation, unknown methods, 401 handling.
 - Security: URL allowlist, redaction, risk classifier, safe mode, permissions, rate limit.
 - Data: schema validation, history limit, storage, config import/export, tool runner.
-- UI: all six tabs render, tool form, result view, servers list, full chat flow with one MCP tool call.
+- UI: all six tabs render, tool form, tap-only tool form fill, result view, servers list, full chat flow with one MCP tool call.
 
 ## Limits and notes
 

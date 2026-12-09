@@ -11,6 +11,7 @@ import { uuid } from "../utils/uuid";
 import { openPage, closePage } from "./page-manager";
 import { btn, card, copyText, el, field, heading, input, note, row, select, textarea, badge } from "./dom";
 import { confirmDialog, promptDialog, selectDialog, showToast } from "./dialogs";
+import { bigControl, chip, numberField, textTools, withTools } from "./touch";
 import { t } from "../i18n/strings";
 
 export type ToolsSegment = "tools" | "resources" | "prompts";
@@ -175,14 +176,16 @@ function openServerForm(existing: any, refresh: () => void): void {
   openPage("server-form", isEdit ? t("editServer") : t("addServer"), (body) => {
     const name = input(profile.name || "", "My MCP Server");
     const url = input(profile.url || "", "https://example.com/mcp", "url");
-    const auth = select(
-      [
-        { value: "none", label: t("none") },
-        { value: "bearer", label: t("bearer") },
-        { value: "oauth", label: t("oauth") },
-      ],
-      profile.authType || "bearer",
-    );
+    const auth = bigControl(
+      select(
+        [
+          { value: "none", label: t("none") },
+          { value: "bearer", label: t("bearer") },
+          { value: "oauth", label: t("oauth") },
+        ],
+        profile.authType || "bearer",
+      ),
+    ) as HTMLSelectElement;
     const token = input("", isEdit ? "(leave empty to keep)" : "", "password");
     const headers = textarea(JSON.stringify(profile.headers || {}, null, 2), 3, "{}");
     const timeout = input(String(profile.timeoutSec || settings().timeoutSec || 30), "30", "number");
@@ -196,13 +199,23 @@ function openServerForm(existing: any, refresh: () => void): void {
     const scopes = input((profile.oauth?.scopes || []).join(" "), "repo read:org");
     const redirect = input(profile.oauth?.redirectUri || "http://localhost/oauth/callback", "redirect URI", "url");
     oauthBox.append(
-      field(t("authorizeUrl"), authUrl),
-      field(t("tokenRequestUrl"), tokenUrl),
-      field(t("clientId"), clientId),
-      field(t("clientSecret"), clientSecret),
-      field(t("scopes"), scopes),
-      field(t("redirectUri"), redirect),
+      field(t("authorizeUrl"), withTools(authUrl, textTools(authUrl, { presets: ["https://"] }))),
+      field(t("tokenRequestUrl"), withTools(tokenUrl, textTools(tokenUrl, { presets: ["https://"] }))),
+      field(t("clientId"), withTools(clientId, textTools(clientId))),
+      field(t("clientSecret"), withTools(clientSecret, textTools(clientSecret))),
+      field(t("scopes"), withTools(scopes, textTools(scopes, { presets: ["repo", "read:org", "openid"] }))),
+      field(t("redirectUri"), withTools(redirect, textTools(redirect, { presets: ["http://localhost/oauth/callback"] }))),
     );
+
+    const urlPresets = el("div", { style: { display: "flex", flexWrap: "wrap" } });
+    for (const entry of TRUSTED_DIRECTORY) {
+      urlPresets.append(
+        chip(entry.name, () => {
+          url.value = entry.urlTemplate;
+          if (!name.value.trim()) name.value = entry.name;
+        }, entry.urlTemplate),
+      );
+    }
 
     const toggleOAuth = () => {
       oauthBox.style.display = auth.value === "oauth" ? "block" : "none";
@@ -212,13 +225,14 @@ function openServerForm(existing: any, refresh: () => void): void {
 
     body.append(
       heading(isEdit ? t("editServer") : t("addServer"), 3),
-      field(t("serverName"), name),
-      field(t("serverUrl"), url),
+      note(t("tapToFill")),
+      field(t("serverName"), withTools(name, textTools(name, { presets: TRUSTED_DIRECTORY.map((d) => d.name) }))),
+      field(t("serverUrl"), withTools(url, textTools(url, { presets: ["https://"] }), urlPresets)),
       field(t("authType"), auth),
-      field(t("tokenOptional"), token),
-      field(t("headersJson"), headers),
-      field(t("timeout"), timeout),
-      field("Tags", tags),
+      field(t("tokenOptional"), withTools(token, textTools(token))),
+      field(t("headersJson"), withTools(headers, textTools(headers, { templates: ["{}", "{\"X-Api-Version\":\"1\"}"], quietBox: false }))),
+      field(t("timeout"), numberField(timeout, { min: 5, max: 120, step: 5 })),
+      field("Tags", withTools(tags, textTools(tags, { presets: ["dev", "docs", "prod"] }))),
       oauthBox,
     );
 
@@ -313,19 +327,20 @@ async function browseDirectory(refresh: () => void): Promise<void> {
   if (!choice) return;
   const entry = TRUSTED_DIRECTORY.find((d) => choice.startsWith(d.name));
   if (!entry) return;
-  const name = await promptDialog(t("serverName"), entry.name);
-  if (!name) return;
-  const url = await promptDialog(t("serverUrl"), entry.urlTemplate);
-  if (!url) return;
+  const url = entry.urlTemplate;
   const check = isAllowedUrl(url);
   if (!check.ok) {
     showToast(check.reason || t("invalidUrl"), 2500);
     return;
   }
-  const token = entry.authType === "bearer" ? (await promptDialog(t("tokenOptional"), "")) || "" : "";
+  let token = "";
+  if (entry.authType === "bearer") {
+    const wantsToken = await confirmDialog(t("tokenOptional"), t("tokenOptional") + "?");
+    if (wantsToken) token = (await promptDialog(t("tokenOptional"), "")) || "";
+  }
   const profile: any = {
     id: uuid(),
-    name,
+    name: entry.name,
     url,
     transportHint: "auto",
     authType: entry.authType,
@@ -381,7 +396,7 @@ async function openOAuthLogin(profile: any, refresh: () => void): Promise<void> 
       ),
     );
     const redirect = textarea("", 3, "http://localhost/oauth/callback?code=...&state=...");
-    body.append(field(t("pasteRedirect"), redirect));
+    body.append(field(t("pasteRedirect"), withTools(redirect, textTools(redirect, { quietBox: false }))));
     const status = el("div", { style: { fontSize: "12px", marginTop: "6px" } });
     body.append(
       btn(

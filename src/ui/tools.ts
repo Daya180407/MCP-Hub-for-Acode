@@ -9,7 +9,10 @@ import type { Candidate } from "../core/tool-router";
 import { classifyRisk } from "../security/risk-classifier";
 import { openToolRun, openResultPage } from "./run-view";
 import { btn, card, el, heading, input, note, row, select, badge } from "./dom";
-import { promptDialog, showToast } from "./dialogs";
+import { showToast } from "./dialogs";
+import { renderToolForm } from "./tool-form";
+import { openPage, closePage } from "./page-manager";
+import { withTools, textTools } from "./touch";
 import { t } from "../i18n/strings";
 import type { ToolsSegment } from "./servers";
 
@@ -57,13 +60,14 @@ export async function renderTools(root: HTMLElement, openTab: (tab: string) => v
 
   const serverSelect = select([], "");
   const searchInput = input("", t("searchTools"), "search");
+  searchInput.setAttribute("enterkeyhint", "search");
   const toolbar = row();
   toolbar.append(serverSelect);
   toolbar.append(btn("↻", () => void load(true), { small: true }));
   root.append(toolbar);
 
   const searchWrap = el("div", { style: { margin: "6px 0" } });
-  searchWrap.append(searchInput);
+  searchWrap.append(withTools(searchInput, textTools(searchInput, { quietBox: false })));
   root.append(searchWrap);
 
   const content = el("div");
@@ -250,6 +254,39 @@ function resourceView(result: any): any {
   };
 }
 
+function promptAsTool(prompt: any): any {
+  const args = Array.isArray(prompt.arguments) ? prompt.arguments : [];
+  const properties: Record<string, any> = {};
+  const required: string[] = [];
+  for (const arg of args) {
+    if (!arg?.name) continue;
+    properties[arg.name] = { type: "string", description: arg.description || "" };
+    if (arg.required) required.push(arg.name);
+  }
+  return {
+    name: prompt.name,
+    description: prompt.description || "",
+    inputSchema: { type: "object", properties, required },
+  };
+}
+
+async function fetchPrompt(client: any, prompt: any, args: Record<string, string>): Promise<void> {
+  try {
+    showToast(t("running"), 1200);
+    const result = await client.transport.getPrompt(prompt.name, args);
+    const text = (result?.messages || [])
+      .map((m: any) =>
+        typeof m?.content?.text === "string" ? `${m.role}: ${m.content.text}` : JSON.stringify(m),
+      )
+      .join("\n\n");
+    openResultPage(prompt.title || prompt.name, {
+      content: [{ type: "text", text: text || JSON.stringify(result, null, 2) }],
+    });
+  } catch (e: any) {
+    showToast(t("failed") + ": " + (e?.message || String(e)), 3000);
+  }
+}
+
 async function loadPrompts(container: HTMLElement, token: number): Promise<void> {
   const profile = (getData().profiles || []).find((p: any) => p.id === state.serverId);
   if (!profile) return;
@@ -266,28 +303,23 @@ async function loadPrompts(container: HTMLElement, token: number): Promise<void>
     box.append(el("div", { text: prompt.title || prompt.name, style: { fontWeight: "bold" } }));
     if (prompt.description) box.append(note(String(prompt.description)));
     box.append(
-      btn(t("get"), async () => {
-        const args: Record<string, string> = {};
-        for (const arg of prompt.arguments || []) {
-          const value = await promptDialog(
-            `${arg.name}${arg.required ? " *" : ""}${arg.description ? "\n" + arg.description : ""}`,
-            "",
+      btn(t("get"), () => {
+        const args = Array.isArray(prompt.arguments) ? prompt.arguments : [];
+        if (!args.length) {
+          void fetchPrompt(client, prompt, {});
+          return;
+        }
+        openPage("prompt", prompt.title || prompt.name, (body) => {
+          body.append(note(t("tapToFill")));
+          const form = renderToolForm(promptAsTool(prompt));
+          body.append(form.element);
+          body.append(
+            row(
+              btn(t("get"), () => void fetchPrompt(client, prompt, form.getArgs() as Record<string, string>), { primary: true }),
+              btn(t("cancel"), () => closePage("prompt")),
+            ),
           );
-          if (value === null && arg.required) return;
-          if (value) args[arg.name] = value;
-        }
-        try {
-          showToast(t("running"), 1200);
-          const result = await client.transport.getPrompt(prompt.name, args);
-          const text = (result?.messages || [])
-            .map((m: any) =>
-              typeof m?.content?.text === "string" ? `${m.role}: ${m.content.text}` : JSON.stringify(m),
-            )
-            .join("\n\n");
-          openResultPage(prompt.title || prompt.name, { content: [{ type: "text", text: text || JSON.stringify(result, null, 2) }] });
-        } catch (e: any) {
-          showToast(t("failed") + ": " + (e?.message || String(e)), 3000);
-        }
+        });
       }, { primary: true }),
     );
     container.append(box);

@@ -72,9 +72,12 @@ export function openToolRun(profile: any, tool: any): void {
             showToast(ok ? t("copied") : t("failed"));
           }),
           btn(t("saveFile"), async () => {
+            await bridge.saveResult(resultText(outcome.result), `${tool.name}.json`);
+          }),
+          btn(t("saveAs"), async () => {
             const name = await promptDialog(t("saveFile"), `${tool.name}.json`);
             if (name) await bridge.saveResult(resultText(outcome.result), name);
-          }),
+          }, { small: true }),
           btn(t("insert"), async () => {
             await bridge.insertAtCursor(resultText(outcome.result));
             showToast(t("inserted"));
@@ -112,9 +115,12 @@ export function openResultPage(title: string, result: any): void {
         showToast(ok ? t("copied") : t("failed"));
       }),
       btn(t("saveFile"), async () => {
+        await bridge.saveResult(text, "mcp-result.json");
+      }),
+      btn(t("saveAs"), async () => {
         const name = await promptDialog(t("saveFile"), "mcp-result.json");
         if (name) await bridge.saveResult(text, name);
-      }),
+      }, { small: true }),
       btn(t("insert"), async () => {
         await bridge.insertAtCursor(text);
         showToast(t("inserted"));

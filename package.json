@@ -1,6 +1,6 @@
 {
   "name": "mcp-hub-for-acode",
-  "version": "1.0.3",
+  "version": "1.0.5",
   "description": "MCP client plugin for Acode (Android).",
   "main": "dist/main.js",
   "repository": "https://github.com/Daya180407/MCP-Hub-for-Acode.git",

@@ -3,7 +3,7 @@
   "id": "com.mcp.hub.acode",
   "name": "MCP Hub for Acode",
   "main": "main.js",
-  "version": "1.0.3",
+  "version": "1.0.5",
   "readme": "readme.md",
   "changelogs": "changelogs.md",
   "repository": "https://github.com/Daya180407/MCP-Hub-for-Acode",

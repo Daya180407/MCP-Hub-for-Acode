@@ -1,6 +1,7 @@
 import { validate } from "../utils/schema-validator";
 import { el, note } from "./dom";
 import { t } from "../i18n/strings";
+import { bigControl, bigToggle, numberStepper, textTools } from "./touch";
 
 export interface ToolFormHandle {
   element: HTMLElement;
@@ -13,6 +14,22 @@ interface FieldHandle {
   required: boolean;
   el: HTMLElement;
   get: () => any;
+}
+
+const PATH_KEY = /(path|file|dir|folder|cwd|root|glob)/i;
+
+function presetsFor(sch: any): string[] {
+  const out: string[] = [];
+  const push = (value: string) => {
+    if (value && !out.includes(value)) out.push(value);
+  };
+  if (typeof sch?.default === "string") push(sch.default);
+  if (typeof sch?.const === "string") push(sch.const);
+  if (Array.isArray(sch?.examples)) {
+    for (const item of sch.examples) if (typeof item === "string") push(item);
+  }
+  if (sch?.format === "uri" || sch?.format === "url") push("https://");
+  return out.slice(0, 4);
 }
 
 function makeInput(key: string, sch: any, required: boolean): FieldHandle {
@@ -29,7 +46,7 @@ function makeInput(key: string, sch: any, required: boolean): FieldHandle {
   const type = Array.isArray(sch?.type) ? sch.type[0] : sch?.type;
 
   if (Array.isArray(sch?.enum) && sch.enum.length) {
-    const sel = el("select", { style: { width: "100%", padding: "7px" } });
+    const sel = bigControl(el("select", { style: { padding: "7px" } })) as HTMLSelectElement;
     if (!required) sel.append(el("option", { text: "", value: "" }));
     for (const v of sch.enum) sel.append(el("option", { text: String(v), value: String(v) }));
     wrap.append(sel);
@@ -43,13 +60,20 @@ function makeInput(key: string, sch: any, required: boolean): FieldHandle {
 
   if (type === "boolean") {
     const cb = el("input", { type: "checkbox" });
-    wrap.append(cb);
+    wrap.append(cb, bigToggle(cb));
     return { key, required, el: wrap, get: () => cb.checked };
   }
 
   if (type === "number" || type === "integer") {
     const inp = el("input", { type: "number", style: { width: "100%", padding: "7px" } });
     wrap.append(inp);
+    wrap.append(
+      numberStepper(inp, {
+        step: 1,
+        min: typeof sch?.minimum === "number" ? sch.minimum : undefined,
+        max: typeof sch?.maximum === "number" ? sch.maximum : undefined,
+      }),
+    );
     return {
       key,
       required,
@@ -65,6 +89,13 @@ function makeInput(key: string, sch: any, required: boolean): FieldHandle {
       style: { width: "100%", padding: "7px", fontFamily: "monospace" },
     });
     wrap.append(area);
+    wrap.append(
+      textTools(area, {
+        templates: type === "array" ? ["[]", "[\"\"]"] : ["{}", "{\"key\":\"value\"}"],
+        presets: presetsFor(sch),
+        quietBox: false,
+      }),
+    );
     return {
       key,
       required,
@@ -86,6 +117,12 @@ function makeInput(key: string, sch: any, required: boolean): FieldHandle {
   if (sch?.placeholder) (inp as any).placeholder = String(sch.placeholder);
   if (sch?.default !== undefined && typeof sch.default === "string") (inp as any).value = sch.default;
   wrap.append(inp);
+  wrap.append(
+    textTools(inp as HTMLInputElement, {
+      presets: presetsFor(sch),
+      files: PATH_KEY.test(key),
+    }),
+  );
   return {
     key,
     required,
@@ -114,6 +151,7 @@ export function renderToolForm(tool: any): ToolFormHandle {
     container.append(note("(" + t("args") + ": JSON)"));
     const area = el("textarea", { rows: 4, placeholder: "{}", style: { width: "100%", padding: "7px", fontFamily: "monospace" } });
     container.append(area);
+    container.append(textTools(area, { templates: ["{}"], quietBox: false }));
     return {
       element: container,
       getArgs: () => {
@@ -129,6 +167,7 @@ export function renderToolForm(tool: any): ToolFormHandle {
     };
   }
 
+  container.append(note(t("tapToFill")));
   for (const [key, sch] of entries) {
     const h = makeInput(key, sch, required.includes(key));
     handles.push(h);

@@ -6,6 +6,7 @@ import { chatCompletion, toOpenAiTools, type ChatMessage, type ChatConfig } from
 import { runTool, resultText } from "../core/tool-runner";
 import { choosePermission, showToast } from "./dialogs";
 import { btn, card, el, heading, note, row, textarea } from "./dom";
+import { chip, textTools } from "./touch";
 import { t } from "../i18n/strings";
 
 interface Entry {
@@ -102,6 +103,21 @@ export async function renderChat(root: HTMLElement, openTab: (tab: string) => vo
 
   const inputBox = textarea("", 3, t("chatEmpty"));
   root.append(inputBox);
+
+  const quick = el("div", { style: { display: "flex", flexWrap: "wrap", alignItems: "center" } });
+  const quickTitle = el("span", { text: t("quickAsk") + ": ", style: { fontSize: "11px", opacity: "0.7" } });
+  quick.append(quickTitle);
+  for (const key of ["quickList", "quickExplain", "quickCheck"] as const) {
+    quick.append(
+      chip(t(key), () => {
+        inputBox.value = t(key);
+        inputBox.dispatchEvent(new Event("input", { bubbles: true }));
+        inputBox.scrollIntoView?.({ block: "nearest" });
+      }),
+    );
+  }
+  root.append(quick);
+  root.append(textTools(inputBox, { quietBox: false }));
 
   const sendBtn = btn(t("send"), () => void send(), { primary: true });
   const stopBtn = btn(t("stop"), () => abort?.abort(), { danger: true });
