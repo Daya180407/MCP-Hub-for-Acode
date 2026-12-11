@@ -6,7 +6,7 @@ Developer: Dayasagar Kumar
 Support and community: https://t.me/dayasagar_support
 Repository: https://github.com/Daya180407/MCP-Hub-for-Acode
 
-Version: 1.0.5
+Version: 1.0.6
 
 ## Features
 

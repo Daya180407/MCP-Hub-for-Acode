@@ -1,5 +1,12 @@
 # Changelogs
 
+## 1.0.6
+
+Repository link fix. Automated tests: 33.
+
+- Fixed: the market rejected 1.0.5 with "Invalid repository link". The GitHub repository was private, so the link showed a 404 error. The repository is now public and the link opens for everyone.
+- No code change.
+
 ## 1.0.5
 
 New plugin icon. Automated tests: 33.
